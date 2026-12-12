@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>360 度ツッコミ & 裏どり図解シミュレーター</title>
+<style id="brief-style">
+:root{--ink:#1f2937;--sub:#6b7280;--line:#e5e7eb;--bg:#f8fafc;--card:#fff;--blue:#1a73e8;--red:#d93025;--amber:#f29900;--green:#188038}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:linear-gradient(120deg,#1a73e8,#7b1fa2);color:#fff;padding:20px 24px}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:1100px;margin:0 auto;padding:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+textarea{width:100%;min-height:90px;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:8px 16px;background:var(--blue);color:#fff}
+button.ghost{background:#e8f0fe;color:var(--blue)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.persona h3{margin:0 0 6px;font-size:15px}.persona ul{margin:0;padding-left:18px;font-size:14px}
+.verdict{margin-top:8px;font-size:13px;font-weight:bold}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:12px}
+.tabs button{border-radius:8px 8px 0 0;background:transparent;color:var(--sub)}
+.tabs button.on{background:var(--blue);color:#fff}
+.view{display:none}.view.on{display:block}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;color:#fff;margin-right:6px}
+.b-高{background:var(--green)}.b-中{background:var(--amber)}.b-低{background:var(--red)}.b-未確認{background:#9aa0a6}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.qa .card{margin:0}.qa .q{font-weight:bold}.qa .who{font-size:12px;color:var(--sub)}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.muted{color:var(--sub);font-size:13px}.err{color:var(--red)}
+.spinner{display:none}.loading .spinner{display:inline}
+svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎯 360 度ツッコミ & 裏どり図解シミュレーター</h1>
+  <p>企画メモを入れると、4 人の辛口レビューと世間データの裏どりを経た「武装図解ブリーフ」を作ります。</p>
+</header>
+<main>
+  <section class="card" id="input">
+    <div class="row" id="samples"><span class="muted">サンプル: </span></div>
+    <p></p>
+    <textarea id="memo" placeholder="例: うちのチームの定例会を隔週にしたい"></textarea>
+    <p class="row"><button id="run">ツッコんでもらう</button><span class="spinner">⏳ 4 人が議論・裏どり中… (30〜60 秒) </span><span id="msg" class="err"></span></p>
+  </section>
+  <section id="result" hidden></section>
+</main>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen = (n) => (Number(n) || 0).toLocaleString("ja-JP") + "円";
+
+async function loadSamples() {
+  try {
+    const d = await (await fetch("api/samples")).json();
+    for (const p of d.proposals) {
+      const b = document.createElement("button");
+      b.className = "ghost"; b.textContent = `${p.id}: ${p.label}`;
+      b.onclick = () => { $("#memo").value = p.text; };
+      $("#samples").appendChild(b);
+    }
+  } catch (e) { $("#samples").append(" 読み込めませんでした"); }
+}
+
+async function run() {
+  const text = $("#memo").value.trim();
+  if (!text) return;
+  $("#msg").textContent = ""; document.body.classList.add("loading"); $("#run").disabled = true;
+  try {
+    const r = await fetch("api/brief", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || r.statusText);
+    render(d);
+  } catch (e) { $("#msg").textContent = "エラー: " + e.message; }
+  finally { document.body.classList.remove("loading"); $("#run").disabled = false; }
+}
+
+// ---------- SVG ----------
+function flowSvg(before, after) {
+  const w = 1000, rowH = 70, n = Math.max(before.length, after.length);
+  const bw = Math.min(170, (w - 120) / n - 20);
+  const lane = (items, y, color, label) => {
+    let s = `<text x="10" y="${y + 32}" font-size="14" font-weight="bold" fill="${color}">${label}</text>`;
+    items.forEach((it, i) => {
+      const x = 110 + i * (bw + 24);
+      s += `<rect x="${x}" y="${y}" width="${bw}" height="52" rx="10" fill="${color}" opacity=".12" stroke="${color}"/>`;
+      s += `<foreignObject x="${x + 4}" y="${y + 4}" width="${bw - 8}" height="44"><div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;line-height:1.3;display:flex;align-items:center;justify-content:center;height:44px;text-align:center">${esc(it.label)}</div></foreignObject>`;
+      if (i < items.length - 1) s += `<path d="M${x + bw + 4} ${y + 26} l14 0" stroke="${color}" stroke-width="2" marker-end="url(#arr)"/>`;
+    });
+    return s;
+  };
+  return `<svg viewBox="0 0 ${w} ${rowH * 2 + 20}" width="100%" role="img" aria-label="ビフォーアフター構造図">
+    <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#5f6368"/></marker></defs>
+    ${lane(before, 6, "#d93025", "ビフォー")}${lane(after, rowH + 14, "#188038", "アフター")}</svg>`;
+}
+
+function costSvg(items, payback) {
+  // 項目名は棒の上の行に置き、長い名前でも棒と重ならないようにする
+  const w = 1000, rowH = 74, h = 10 + items.length * rowH, max = Math.max(1, ...items.flatMap((i) => [i.cost_yen_per_year, i.benefit_yen_per_year]));
+  const sx = (v) => Math.max(2, (v / max) * 760);
+  const label = (t) => (t.length > 60 ? t.slice(0, 59) + "…" : t);
+  let s = "";
+  items.forEach((it, i) => {
+    const y = 10 + i * rowH;
+    s += `<text x="10" y="${y + 14}" font-size="14" font-weight="bold">${esc(label(it.label))}</text>`;
+    s += `<rect x="10" y="${y + 22}" width="${sx(it.cost_yen_per_year)}" height="18" fill="#d93025" rx="3"/><text x="${18 + sx(it.cost_yen_per_year)}" y="${y + 36}" font-size="12">コスト ${yen(it.cost_yen_per_year)}/年</text>`;
+    s += `<rect x="10" y="${y + 44}" width="${sx(it.benefit_yen_per_year)}" height="18" fill="#188038" rx="3"/><text x="${18 + sx(it.benefit_yen_per_year)}" y="${y + 58}" font-size="12">効果 ${yen(it.benefit_yen_per_year)}/年</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h + 20}" width="100%" role="img" aria-label="コスト対効果チャート">${s}
+    <text x="10" y="${h + 12}" font-size="14" font-weight="bold">回収期間の目安: ${esc(payback)} か月</text></svg>`;
+}
+
+function riskSvg(risks) {
+  const c = 110, ox = 90, oy = 10, colors = [["#e6f4ea", "#fef7e0", "#fce8e6"], ["#fef7e0", "#fce8e6", "#f6aea9"], ["#fce8e6", "#f6aea9", "#ee675c"]];
+  let s = "";
+  for (let l = 1; l <= 3; l++) for (let im = 1; im <= 3; im++)
+    s += `<rect x="${ox + (im - 1) * c}" y="${oy + (3 - l) * c}" width="${c}" height="${c}" fill="${colors[l - 1][im - 1]}" stroke="#fff"/>`;
+  risks.forEach((r, i) => {
+    const l = Math.min(3, Math.max(1, r.likelihood)), im = Math.min(3, Math.max(1, r.impact));
+    const x = ox + (im - 1) * c + 22 + (i % 3) * 30, y = oy + (3 - l) * c + 30 + Math.floor(i / 3) % 3 * 28;
+    s += `<circle cx="${x}" cy="${y}" r="12" fill="#1a73e8"/><text x="${x}" y="${y + 4}" font-size="12" fill="#fff" text-anchor="middle">${i + 1}</text>`;
+  });
+  s += `<text x="${ox + 1.5 * c}" y="${oy + 3 * c + 24}" font-size="13" text-anchor="middle">影響度 →</text>`;
+  s += `<text x="20" y="${oy + 1.5 * c}" font-size="13" transform="rotate(-90 20 ${oy + 1.5 * c})" text-anchor="middle">起こりやすさ →</text>`;
+  return `<svg viewBox="0 0 440 380" width="420" role="img" aria-label="リスク対策マトリクス">${s}</svg>`;
+}
+
+function gantt(pilot) {
+  const total = Math.max(1, ...pilot.map((p) => p.start_week + p.weeks - 1)), w = 1000, cw = 640 / total;
+  let s = "";
+  for (let k = 1; k <= total; k++) s += `<text x="${320 + (k - 1) * cw + cw / 2}" y="14" font-size="11" text-anchor="middle" fill="#6b7280">${k}週</text>`;
+  pilot.forEach((p, i) => {
+    const y = 24 + i * 40;
+    s += `<text x="10" y="${y + 18}" font-size="13">${esc(p.phase)}: ${esc(p.task).slice(0, 18)}</text>`;
+    s += `<rect x="${320 + (p.start_week - 1) * cw}" y="${y + 4}" width="${p.weeks * cw - 4}" height="22" rx="6" fill="#1a73e8" opacity=".85"/>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${30 + pilot.length * 40}" width="100%" role="img" aria-label="スモールスタート工程表">${s}</svg>`;
+}
+
+// ---------- 画面 ----------
+function render(d) {
+  const facts = d.facts.map((f) => `<li><span class="badge b-${esc(f.confidence)}">信頼度 ${esc(f.confidence)}</span>${esc(f.claim)}
+      ${f.source ? ` <a href="${esc(f.source.uri)}" target="_blank" rel="noopener">[${esc(f.source.title || "参照元")}]</a>` : ""}</li>`).join("");
+  $("#result").innerHTML = `
+  <div class="card"><div class="row" style="justify-content:space-between">
+    <div><h2 style="margin:0">${esc(d.title)}</h2><p style="margin:4px 0">${esc(d.one_liner)}</p></div>
+    <button id="save">💾 スタンドアロン HTML で保存</button></div></div>
+  <div class="grid4">${d.personas.map((p) => `<div class="card persona"><h3>${esc(p.icon)} ${esc(p.role)}</h3>
+    <ul>${p.tsukkomi.map((t) => `<li>${esc(t)}</li>`).join("")}</ul><div class="verdict">${esc(p.verdict)}</div></div>`).join("")}</div>
+  <div class="card"><h3>🔍 裏どりした事実</h3><ul>${facts}</ul></div>
+  <div class="card">
+    <div class="tabs" role="tablist">
+      <button class="on" data-v="v1">慎重派の上司を説得する比較図解</button>
+      <button data-v="v2">想定 Q&amp;A 10 選</button>
+      <button data-v="v3">スモールスタート工程表</button></div>
+    <div class="view on" id="v1">
+      <h3>改善ポイント</h3><ul>${d.improved_points.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      <h3>説得の比較ポイント</h3><ul>${d.persuasion.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>
+      <h3>ビフォーアフター構造図</h3>${flowSvg(d.before, d.after)}
+      <h3>コスト対効果</h3>${costSvg(d.cost_benefit, d.payback_months)}
+      <h3>リスク対策マトリクス</h3><div class="row" style="align-items:flex-start">${riskSvg(d.risks)}
+        <table style="flex:1;min-width:300px"><tr><th>#</th><th>リスク</th><th>対策</th></tr>
+        ${d.risks.map((r, i) => `<tr><td>${i + 1}</td><td>${esc(r.risk)}</td><td>${esc(r.mitigation)}</td></tr>`).join("")}</table></div>
+    </div>
+    <div class="view" id="v2"><div class="qa">${d.qa.map((q, i) => `<div class="card"><div class="who">${esc(q.asked_by)}</div>
+      <div class="q">Q${i + 1}. ${esc(q.q)}</div><div>${esc(q.a)}</div></div>`).join("")}</div></div>
+    <div class="view" id="v3">${gantt(d.pilot)}
+      <table><tr><th>フェーズ</th><th>期間</th><th>やること</th><th>KPI</th></tr>
+      ${d.pilot.map((p) => `<tr><td>${esc(p.phase)}</td><td>${p.start_week}週目から${p.weeks}週</td><td>${esc(p.task)}</td><td>${esc(p.kpi)}</td></tr>`).join("")}</table></div>
+  </div>
+  <p class="muted">入力: ${esc(d.input)}</p>`;
+  $("#result").hidden = false;
+  $("#result").querySelectorAll(".tabs button").forEach((b) => b.onclick = () => {
+    $("#result").querySelectorAll(".tabs button, .view").forEach((e) => e.classList.remove("on"));
+    b.classList.add("on"); $("#" + b.dataset.v).classList.add("on");
+  });
+  $("#save").onclick = () => exportHtml(d);
+}
+
+// サーバー不要で開ける 1 ファイルの HTML を書き出す (3 ビューをすべて展開して保存)
+function exportHtml(d) {
+  const clone = $("#result").cloneNode(true);
+  clone.hidden = false;
+  clone.querySelector("#save")?.remove();
+  clone.querySelector(".tabs")?.remove();
+  clone.querySelectorAll(".view").forEach((v) => v.classList.add("on"));
+  const html = `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(d.title)}</title><style>${$("#brief-style").textContent}</style></head>
+<body><header><h1>${esc(d.title)}</h1><p>360 度ツッコミ & 裏どり図解シミュレーターで作成</p></header><main>${clone.innerHTML}</main></body></html>`;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], {type: "text/html"}));
+  a.download = "brief.html"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+$("#run").onclick = run;
+loadSamples();
+</script>
+</body>
+</html>

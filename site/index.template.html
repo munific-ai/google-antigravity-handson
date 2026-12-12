@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antigravity ハンズオン手順書 | 360 度ツッコミ & 裏どり図解シミュレーター</title>
+<style>
+:root{--ink:#202124;--sub:#5f6368;--line:#dadce0;--bg:#f8f9fa;--blue:#1a73e8;--green:#188038;--amber:#e37400;--red:#d93025;--code:#0f172a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.75}
+header{background:linear-gradient(120deg,#1a73e8 0%,#6f42c1 100%);color:#fff;padding:28px 20px}
+header .in{max-width:900px;margin:0 auto}
+header h1{margin:0;font-size:24px;line-height:1.4}
+header p{margin:6px 0 0;opacity:.92}
+main{max-width:900px;margin:0 auto;padding:20px}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:14px}
+nav.toc a{color:var(--blue);text-decoration:none;margin-right:14px;white-space:nowrap}
+section.step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:18px}
+h2{margin:0 0 6px;font-size:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.num{background:var(--blue);color:#fff;border-radius:999px;padding:2px 12px;font-size:14px}
+.time{color:var(--sub);font-size:13px;font-weight:normal}
+h3{font-size:16px;margin:18px 0 6px}
+h4{font-size:14px;margin:14px 0 4px}
+.code{position:relative;margin:10px 0}
+.code pre{margin:0;background:var(--code);color:#e2e8f0;border-radius:10px;padding:14px 16px;padding-right:92px;overflow-x:auto;font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.code.prompt pre{background:#fff8e1;color:#3c2f00;border:1px solid #f6d365;font-family:inherit;font-size:14px}
+.copy{position:absolute;top:8px;right:8px;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer;background:var(--blue);color:#fff}
+.copy.done{background:var(--green)}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 8px;margin-right:6px;vertical-align:middle}
+.tag.cli{background:#e8f0fe;color:var(--blue)}.tag.paste{background:#fef7e0;color:var(--amber)}
+.note{background:#e8f0fe;border-left:4px solid var(--blue);padding:10px 14px;border-radius:6px;margin:10px 0;font-size:14.5px}
+.warn{background:#fce8e6;border-left:4px solid var(--red);padding:10px 14px;border-radius:6px;margin:10px 0;font-size:14.5px}
+.ok{background:#e6f4ea;border-left:4px solid var(--green);padding:10px 14px;border-radius:6px;margin:10px 0;font-size:14.5px}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid var(--blue);border-radius:12px;padding:12px 16px;margin-bottom:20px}
+.who input{font:inherit;font-size:18px;width:9em;padding:4px 10px;border:1px solid var(--line);border-radius:8px}
+.who b{font-size:18px;color:var(--blue)}
+kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 6px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:#f1f3f4}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin-bottom:12px}
+summary{cursor:pointer;font-weight:bold}
+ol li,ul li{margin:4px 0}
+footer{color:var(--sub);font-size:12px;text-align:center;padding:20px}
+.shot{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.gate{background:#fff;border:1px dashed var(--blue);border-radius:12px;padding:16px;color:var(--sub);text-align:center}
+body:not(.ready) main > :not(.who):not(.gate){display:none}
+body.ready .gate{display:none}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <h1>🎯 AI 軍団と作る「360 度ツッコミ & 裏どり図解シミュレーター」</h1>
+</div></header>
+<main>
+
+<div class="who">
+  <label for="user">あなたのアカウント番号:</label>
+  <input id="user" inputmode="numeric" placeholder="例: 123" aria-describedby="proj"><br>
+  <span id="proj"></span>
+</div>
+<div class="gate">☝️ まず user の後ろの数字 (例: user123 なら 123) を入れてください。</div>
+
+<nav class="toc">
+  <a href="#s0">STEP 0 Cloud Shell</a><a href="#s1">STEP 1 準備</a><a href="#s2">STEP 2 指示 1</a>
+  <a href="#s3">STEP 3 指示 2</a><a href="#s4">STEP 4 検証</a><a href="#adv">Advanced</a><a href="#trouble">困ったとき</a><a href="#app">App で試す</a>
+</nav>
+
+<!-- STEP 0 -->
+<section class="step" id="s0">
+  <h2><span class="num">STEP 0</span>Cloud Shell を開く<span class="time">約 2 分</span></h2>
+  <ol>
+    <li>Chrome で <a href="https://shell.cloud.google.com/?show=ide%2Cterminal" target="_blank" rel="noopener">Cloud Shell (エディタ + ターミナル)</a> を開きます。</li>
+    <li>初めて開いたときは、利用規約の画面が出ます。<b>I agree that…</b> のチェック ボックスをオンにして、<b>Start Cloud Shell</b> を押します。</li>
+    <li>「<b>Authorize Cloud Shell</b>」(日本語では「Cloud Shell の承認」) が出たら、<b>Authorize</b> (承認) を押します。</li>
+    <li>画面の下半分にターミナル (黒い画面) が出れば OK です。</li>
+  </ol>
+  <div class="note">ブラウザで別の Google アカウント (個人の Gmail など) でログイン中していると、この後の手順がうまく動作しない可能性が高まります。できればシークレット ウィンドウをお使いください。</div>
+</section>
+
+<!-- STEP 1 -->
+<section class="step" id="s1">
+  <h2><span class="num">STEP 1</span>Antigravity CLI (agy) の準備<span class="time">約 3 分</span></h2>
+  <p><span class="tag cli">ターミナル</span>まとめてコピーして、ターミナルに貼り付け、<kbd>Enter</kbd> を押します。</p>
+  <div class="code"><button class="copy">コピー</button><pre data-tpl>gcloud config set project __PROJECT__
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+cat >> ~/.bashrc &lt;&lt;'EOF'
+export PATH="$HOME/.local/bin:$PATH"
+export GOOGLE_CLOUD_PROJECT=__PROJECT__
+export GOOGLE_CLOUD_QUOTA_PROJECT=__PROJECT__
+export AGY_ADC_AUTH=true
+EOF
+source ~/.bashrc
+agy --version</pre></div>
+  <div class="ok">最後に <code>1.5.20</code> 以上の番号が出れば OK です。</div>
+  <div class="note">途中で「Authorize Cloud Shell」が出たら、<b>Authorize</b> (承認) を押してください。</div>
+</section>
+
+<!-- STEP 2 -->
+<section class="step" id="s2">
+  <h2><span class="num">STEP 2</span>指示 1: AI 軍団にアプリを作ってもらう<span class="time">約 15 分</span></h2>
+  <p><span class="tag cli">ターミナル</span>以下をコピーして貼り付けます。作業用のフォルダに依頼書 <code>REQUEST.md</code> を作り、Gemini 4 Neon (High) で agy を起動します。</p>
+  <div class="code"><button class="copy">コピー</button><pre id="req">mkdir -p ~/tsukkomi &amp;&amp; cd ~/tsukkomi
+cat &gt; REQUEST.md &lt;&lt;'EOF'
+GCS バケット内の社内決裁基準とサンプル企画メモを読み込み、企画や業務改善のメモを入力すると『会議の持ち帰りをゼロにする武装図解ブリーフ』を生成する Web アプリを、このフォルダに構築してください。アプリ内では入力された企画に対し、1. コストと ROI にシビアな決裁者、2. 多忙で手間が増えるのを嫌う現場代表、3. リスクを突く法務・セキュリティ担当、4. Gemini API の Google 検索で世間の導入相場や統計データ・法令を裏どりするファクトチェッカーの 4 視点で議論させ、弱点を補強した改善案とともに『ビフォーアフター構造図・コスト対効果チャート・リスク対策マトリクス』を洗練されたインフォグラフィック UI で表示し、動作確認まで完了させてください。
+
+【作り方の条件】
+- Python の FastAPI と、ビルド不要の HTML 1 枚 (static/index.html、図はインライン SVG) で作る。画面から API を呼ぶときは相対パス (例: fetch("api/brief")) にする。
+- Gemini は google-genai (&lt;3) で Vertex AI 経由で呼ぶ: genai.Client(vertexai=True, project=環境変数 GOOGLE_CLOUD_PROJECT, location="global")。API キーは使わない。モデルは gemini-4-hydrogen、thinking_level は low。
+- 社内データは gs://{{BUCKET}}/ の review_criteria.md と sample_proposals.json を google-cloud-storage で読む。サンプルは画面のボタンで選べるようにする。
+- 裏どりは google_search ツールで行い、grounding_metadata の参照元 (タイトルと URL) を画面に出す。Gemini の呼び出しは 1 回の企画につき 2 回まで (裏どり → 構造化 JSON の生成)。
+- 依存は .venv に入れる。サーバーは 0.0.0.0:8080 で起動する。
+- 動作確認は curl で行う: サンプル C で /api/brief を呼び、4 視点と 3 つの図のデータが返ることを確かめる。
+- 最後にサーバーを 8080 番でバックグラウンド起動したままにし、Web プレビュー (ポート 8080) で開けることを伝える。
+EOF
+agy --model gemini-4-neon-high --dangerously-skip-permissions</pre></div>
+  <p>初めて起動したときは、次の画面が順に出ます (2 回目からは出ません)。</p>
+  <ol>
+    <li>テーマ (配色) の選択 → そのまま <kbd>Enter</kbd></li>
+    <li>Migration options (Gemini CLI からの移行) → チェックは入れずに <kbd>↓</kbd> で <b>Next</b> を選んで <kbd>Enter</kbd></li>
+    <li>Terms of Service &amp; Data Use (利用規約) → 内容を確認して <b>Done</b></li>
+    <li>フォルダを信頼するか → <b>Yes, I trust this folder</b></li>
+  </ol>
+
+  <p><span class="tag paste">agy に貼る</span>次の <b>1 行</b>を貼り付けて <kbd>Enter</kbd>。</p>
+  <div class="code prompt"><button class="copy">コピー</button><pre id="p1">/swarm REQUEST.md の依頼を完了させてください。速さ優先です。コーディネーターは自分で実装せず、最初に API の入出力の形 (JSON の項目) を決めて、作業役 2 人だけに分担させてください: 1. backend (main.py の API・GCS 読み込み・Gemini 呼び出し、.venv の準備、8080 での起動と curl での動作確認) 2. frontend (static/index.html の画面と SVG 図解)。検証役と監視役は置かないでください。テスト後、サーバは起動したままにしてください。</pre></div>
+  <div class="warn">⏳ リーダーが作戦を立て作業ボードを作るまで <b>1〜2 分待ちましょう。</b></div>
+  <div class="ok">入力欄の下に Swarm から始まる役割分担が出れば、AI 軍団が動き出します。</div>
+
+  <h3>Tips</h3>
+  <ul>
+    <li><b>Swarm の作業ボード</b>: <code>/swarm board</code>。リーダーが作業役に仕事を割り振る様子が見えます。<code>/agents</code> で作業役一覧も見られます。</li>
+    <li>目安: 作業役 2 人 (backend・frontend) がそろうまで <b>1〜2 分</b>、画面を開けるようになるまで <b>約 10 分</b>です。</li>
+  </ul>
+
+  <h3>できあがったら: 画面を開く</h3>
+  <ol>
+    <li>Cloud Shell 右上にある <b>「ウェブでプレビュー」</b> → <b>「ポート 8080 でプレビュー」</b> を押します。</li>
+    <li>新しいタブでアプリが開きます。サンプルのボタン (例: <b>C: ランダムランチ補助</b>) を押して実行します (結果が出るまで 1〜2 分。裏どりの検索をしているので、そのまま待ちます)。</li>
+  </ol>
+  <div class="ok">4 人のツッコミと、参照元リンク付きの裏どりと、3 つの図が出たら成功です 🎉</div>
+
+  <h3>作られたファイルを Editor で見る</h3>
+  <p>AI が書いたコードを、画面上部のエディタで開いてみましょう。</p>
+  <ol>
+    <li>エディタ左端の縦に並んだアイコンのいちばん上、<b>エクスプローラー</b>を押します。</li>
+    <li><b>Open Folder</b> を押します。</li>
+    <li>上に出る入力欄に <code>/home/user…/</code> と出ているので、<b>OK</b> を押します。</li>
+    <li>左にファイルが並びます。クリックすると中身を見られます。</li>
+  </ol>
+  {{EXPLORER_IMG}}
+  <details><summary>/swarm が動かないとき・15 分たっても画面が開けないとき</summary>
+    <h4>プレビューが「502」などで開けないとき: サーバーを起動し直す</h4>
+    <p>アプリはできていて、サーバーだけ止まっていることがあります。ターミナルの <b>＋</b> で新しいタブを開き、次の 1 行を貼ります。</p>
+    <div class="code"><button class="copy">コピー</button><pre>cd ~/tsukkomi &amp;&amp; (nohup .venv/bin/python -m uvicorn main:app --host 0.0.0.0 --port 8080 &gt; server.log 2&gt;&amp;1 &amp;) ; sleep 5 ; curl -s -o /dev/null -w "%{http_code}\n" localhost:8080/</pre></div>
+    <p><code>200</code> と出たら、プレビューを開き直します。それ以外なら、次の手順で作り直します。</p>
+    <h4>画面ができていないとき: Orchestrator で作り直す</h4>
+    <p><code>/exit</code> で agy を終了し、次のコマンドで Orchestrator を使って起動し直します。</p>
+    <div class="code"><button class="copy">コピー</button><pre>cd ~/tsukkomi &amp;&amp; agy --model gemini-pro-orchestrator --dangerously-skip-permissions</pre></div>
+    <p>起動したら、<code>/swarm</code> なしの次の 1 行を貼り付けます。</p>
+    <div class="code prompt"><button class="copy">コピー</button><pre>REQUEST.md を読み、その依頼と【作り方の条件】のとおりにこのフォルダへ Web アプリを構築し、動作確認まで完了させてください。</pre></div>
+  </details>
+</section>
+
+<!-- STEP 3 -->
+<section class="step" id="s3">
+  <h2><span class="num">STEP 3</span>指示 2: Orchestrator で HTML 保存ボタンを追加<span class="time">約 10 分</span></h2>
+  <p><span class="tag paste">agy に入力</span>作業ボードに backend と frontend の完了の投稿が出ていることを確かめてから、<code>/clear</code> で新しい会話にします (swarm から抜けます)。</p>
+  <div class="code"><button class="copy">コピー</button><pre>/clear</pre></div>
+  <p><span class="tag paste">agy に入力</span>モデルを Orchestrator に切り替えます。<code>/model</code> と入力し、一覧から <b>Orchestrator</b> を選びます。</p>
+  <div class="code"><button class="copy">コピー</button><pre>/model</pre></div>
+  <p><span class="tag paste">agy に貼る</span>次の文を貼り付けて <kbd>Enter</kbd>。</p>
+  <div class="code prompt"><button class="copy">コピー</button><pre id="p2">実際の会議でそのまま使えるように、完成した図解ブリーフを会議資料やメールにそのまま添付できる『スタンドアロン HTML 保存』ボタンを 1 つ追加してください (サーバー不要で開ける 1 ファイル)。
+
+【作り方の条件】
+- swarm は使わず、自分で実装する
+- main.py は変えず、static/index.html に必要な箇所だけ追記する
+- pytest のテストを 1 件だけ追加する (保存ボタンと保存用の関数が index.html にあることを確かめる。Gemini と GCS は呼ばない)
+- 確認は pytest と curl だけにする (Node やブラウザでの確認はしない)
+- 最後にサーバーが 8080 番で動いていることを確かめる</pre></div>
+  <div class="warn">⏳ Orchestrator は最初にじっくり考えます (合計 5 分ほど)。止まって見えても、そのまま待ちましょう。</div>
+  <div class="note">Orchestrator は、設計を Carbon が、実装とテストを Hydrogen が受け持ちます。途中で役割が切り替わる様子を見てみましょう。</div>
+  <p>終わったら (目安 8〜10 分)、プレビューのタブを再読み込み (<kbd>F5</kbd>) します。画面上部に <b>HTML 保存</b>のボタンが出ていれば成功です。main.py は変えていないので、サーバーの起動し直しは要りません。</p>
+</section>
+
+<!-- STEP 4 -->
+<section class="step" id="s4">
+  <h2><span class="num">STEP 4</span>自分の企画で壁打ちして、隣の人と見せ合う<span class="time">約 8 分</span></h2>
+  <ol>
+    <li>入力欄に、自分のプチ企画・改善案を 2〜3 行で書いて実行します。<br>
+      例:「備品の発注フローを変えたい」「新しい AI ツールを部署で契約したい」</li>
+    <li><b>HTML 保存</b>ボタンを押します。保存したファイルはメールや Teams で共有できます。</li>
+  </ol>
+  <div class="warn">社外秘・個人情報は入力しないでください。今日のアプリは練習用です。</div>
+</section>
+
+<!-- Advanced -->
+<section class="step" id="adv">
+  <h2><span class="num">Advanced</span>時間が余った人向け: Neon Low で想定 Q&amp;A タブを追加<span class="time">約 6〜8 分</span></h2>
+  <p>軽いモデル (Gemini 4 Neon Low) に、API と画面の両方にまたがる機能追加を任せてみましょう。</p>
+  <p><span class="tag paste">agy に入力</span><code>/clear</code> で新しい会話にし、<code>/model</code> で <b>Gemini 4 Neon (Low)</b> を選びます。</p>
+  <div class="code"><button class="copy">コピー</button><pre>/clear</pre></div>
+  <div class="code"><button class="copy">コピー</button><pre>/model</pre></div>
+  <p><span class="tag paste">agy に貼る</span>次の文を貼り付けて <kbd>Enter</kbd>。</p>
+  <div class="code prompt"><button class="copy">コピー</button><pre id="p3">実際の会議でそのまま使えるように、画面上部のタブで、今の図解ビューと『会議で飛んでくる鋭い想定 Q&amp;A カード 10 選ビュー』を切り替えられる機能を追加してください。スタンドアロン HTML 保存には、Q&amp;A ビューも展開して含めてください (保存ボタンがなければ追加する)。自動テストも実装し、全テスト通過を確認してください。
+
+【作り方の条件】
+- swarm は使わず、自分で実装する
+- 既存の API の項目と画面は変えず、Q&amp;A 10 件のデータだけを追加する
+- index.html は必要な箇所だけ追記・修正し、全体を書き直さない
+- 自動テストは pytest で 3 件まで。Gemini と GCS はモックにする (ネットワークなしで通ること)
+- 確認は pytest と curl だけにする (Node やブラウザでの確認はしない)
+- テストが通ったらサーバーを 8080 番で再起動したままにする</pre></div>
+  <p>終わったら、プレビューのタブを再読み込み (<kbd>F5</kbd>) して、もう一度企画を実行します。結果の上に <b>図解ブリーフ</b> と <b>想定 Q&amp;A 10 選</b> のタブが出れば成功です。</p>
+  <div class="note">サーバーを起動し直すので、画面が一度つながらなくなることがあります。開けないときは、STEP 2 の「15 分たっても画面が開けないとき」にある 1 行を貼ります。</div>
+</section>
+
+<!-- Trouble -->
+<section class="step" id="trouble">
+  <h2>🆘 困ったとき</h2>
+  <table>
+    <tr><th>症状</th><th>やること</th></tr>
+    <tr><td><code>agy: command not found</code>、または <code>agy --version</code> が 1.5.0 のまま</td><td><code>source ~/.bashrc</code> を実行します。直らないときは STEP 1 をもう一度貼ります。</td></tr>
+    <tr><td>Cloud Shell が切れた・再接続した</td><td><code>cd ~/tsukkomi &amp;&amp; agy -c --dangerously-skip-permissions</code> で、前の会話を続けられます。</td></tr>
+    <tr><td>プレビューが開けない / 502 エラー</td><td>ターミナルの <b>＋</b> で新しいタブを開き、STEP 2 の「15 分たっても画面が開けないとき」にある 1 行を貼ります。</td></tr>
+    <tr><td>画面に「エラー: …」と出る</td><td>agy に貼る: <br><code>画面で実行すると次のエラーが出ます。原因を調べて直し、curl で確認してください: </code> (続けてエラー文を貼る) </td></tr>
+    <tr><td><code>403</code> や <code>PERMISSION_DENIED</code></td><td>手を挙げて講師・事務局を呼んでください (権限の設定漏れです)。</td></tr>
+    <tr><td><code>429</code> や <code>RESOURCE_EXHAUSTED</code></td><td>混み合っています。1 分待ってから再実行します。</td></tr>
+    <tr><td>図が出ず、文字だけになる</td><td>agy に貼る: <br><code>ビフォーアフター構造図・コスト対効果の棒グラフ・3×3 のリスクマトリクスを、インライン SVG で描画してください。</code></td></tr>
+  </table>
+</section>
+
+<!-- App -->
+<details id="app"><summary>💻 Antigravity App (デスクトップ版) で試す場合</summary>
+  <ol>
+    <li>Antigravity App で空のフォルダを開き、サインインします。</li>
+    <li>自分の PC のターミナルで、Google Cloud にログインします (ADC)。
+      <div class="code"><button class="copy">コピー</button><pre data-tpl>gcloud auth application-default login
+gcloud config set project __PROJECT__</pre></div></li>
+    <li>モデルを選び、STEP 2・3 と同じ文を貼り付けます。<br>
+      ・<code>/swarm</code> は App でも使えます。Swarm ペインの Board と Graph タブで、エージェント同士のやり取りをリプレイできます。<br>
+      ・作り方の条件にある <code>GOOGLE_CLOUD_PROJECT</code> は、App から起動したサーバーにも設定されるように頼んでください。</li>
+    <li>画面は <a href="http://localhost:8080">http://localhost:8080</a> で開きます。</li>
+  </ol>
+</details>
+
+<footer>このページはハンズオン用に作成したものです。入力例・社内基準はすべて架空です。</footer>
+</main>
+
+<script>
+// アカウント番号 → プロジェクト (deploy/common.sh と同じ: PER 人ずつ連番、最後のプロジェクトで頭打ち)
+const PROJECTS = {{PROJECTS_JS}}, PER = {{PER_PROJECT}}, TOTAL = {{TOTAL}};
+const PLACE = "(あなたのプロジェクト)";
+const tplEls = [...document.querySelectorAll("pre[data-tpl]")];
+tplEls.forEach((el) => (el.dataset.raw = el.textContent));
+function apply(project) {
+  tplEls.forEach((el) => (el.textContent = el.dataset.raw.replaceAll("__PROJECT__", project || PLACE)));
+}
+function onUser() {
+  const n = parseInt(document.getElementById("user").value.replace(/\D/g, ""), 10);
+  const out = document.getElementById("proj");
+  const ok = !!n && n >= 1 && n <= TOTAL;
+  document.body.classList.toggle("ready", ok);
+  if (!ok) { out.textContent = ""; apply(""); return; }
+  document.querySelectorAll(".homedir").forEach((el) => (el.textContent = "/home/user" + String(n).padStart(3, "0") + "/tsukkomi"));
+  const p = PROJECTS[Math.min(PROJECTS.length, Math.ceil(n / PER)) - 1];
+  out.innerHTML = "→ あなたのプロジェクトは <b>" + p + "</b> です";
+  apply(p);
+  try { sessionStorage.setItem("antigravity-handson-userNo", String(n)); } catch (e) {}  // 再読み込みのときだけ戻す (同じ storage.cloud.google.com の別の手順書と混ざらないように)
+}
+const u = document.getElementById("user");
+u.addEventListener("input", onUser);
+try { const s = sessionStorage.getItem("antigravity-handson-userNo"); if (s) u.value = s; } catch (e) {}
+onUser();
+
+// コピーボタン (http でも動くように、使えないときは選択コピーに切り替える) 
+document.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", async () => {
+  const text = b.nextElementSibling.textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) {
+    const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+    t.select(); document.execCommand("copy"); t.remove();
+  }
+  b.textContent = "コピーしました"; b.classList.add("done");
+  setTimeout(() => { b.textContent = "コピー"; b.classList.remove("done"); }, 1500);
+}));
+</script>
+</body>
+</html>
